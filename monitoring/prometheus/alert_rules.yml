@@ -1,0 +1,24 @@
+# Prometheus-side rules (evaluated by Prometheus, visible at /alerts). The DBGuard agent is the
+# primary alerting path (persisted incidents + e-mail); these rules mirror the key thresholds.
+groups:
+  - name: dbguard
+    rules:
+      - alert: PostgresDown
+        expr: pg_up == 0
+        for: 30s
+        labels: {severity: critical}
+        annotations: {summary: "PostgreSQL is unreachable from postgres_exporter"}
+      - alert: ConnectionUtilizationHigh
+        expr: 100 * sum(pg_stat_activity_count) / max(pg_settings_max_connections) > 70
+        for: 30s
+        labels: {severity: warning}
+        annotations: {summary: "Connection utilization above 70%"}
+      - alert: SlowQueriesActive
+        expr: dbguard_slow_queries_active > 0
+        for: 15s
+        labels: {severity: warning}
+        annotations: {summary: "Active queries above the slow-query threshold"}
+      - alert: Deadlocks
+        expr: increase(pg_stat_database_deadlocks{datname="dbguard_lab"}[5m]) > 0
+        labels: {severity: critical}
+        annotations: {summary: "Deadlocks detected in the last 5 minutes"}

@@ -1,0 +1,138 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Theme tokens. Chart series/status colors follow the validated reference palette
+   (light and dark steps are selected separately, not auto-flipped). */
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --page: #f6f7f9;
+  --surface: #ffffff;
+  --raised: #f1f3f5;
+  --line: rgba(11, 11, 11, 0.1);
+  --ink: #191919;
+  --muted: #666666;
+  --accent: #2370cd;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --good: #0aac23;
+  --warn: #fbb315;
+  --serious: #f18a59;
+  --crit: #dc3c3d;
+  --s1: #257de0;
+  --s2: #f47230;
+  --s3: #00b894;
+  --s4: #f2a600;
+  --s5: #ee7fac;
+  --s6: #008a17;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #0b0b0b;
+  --surface: #191919;
+  --raised: #222222;
+  --line: rgba(255, 255, 255, 0.1);
+  --ink: #efefef;
+  --muted: #9c9c9c;
+  --accent: #338ced;
+  --grid: #303030;
+  --axis: #474747;
+  --good: #0aac23;
+  --warn: #fbb315;
+  --serious: #f18a59;
+  --crit: #dc3c3d;
+  --s1: #338ced;
+  --s2: #e76624;
+  --s3: #00a888;
+  --s4: #d28e05;
+  --s5: #e24d8b;
+  --s6: #0aac23;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-page text-ink font-sans antialiased;
+  font-size: 14px;
+}
+
+@layer components {
+  .card {
+    @apply rounded-lg border border-line bg-surface;
+  }
+  .card-h {
+    @apply flex items-center justify-between gap-3 border-b border-line px-4 py-3;
+  }
+  .card-t {
+    @apply text-sm font-semibold text-ink;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-accent text-white hover:brightness-110;
+  }
+  .btn-ghost {
+    @apply btn border border-line bg-transparent text-ink hover:bg-raised;
+  }
+  .btn-danger {
+    @apply btn bg-crit text-white hover:brightness-110;
+  }
+  .input {
+    @apply w-full rounded-md border border-line bg-raised px-2.5 py-1.5 text-sm text-ink outline-none focus:border-accent;
+  }
+  .label {
+    @apply mb-1 block text-xs font-medium text-muted;
+  }
+  .tbl {
+    @apply w-full text-left text-sm;
+  }
+  .tbl th {
+    @apply border-b border-line px-3 py-2 text-xs font-medium uppercase tracking-wide text-muted;
+  }
+  .tbl td {
+    @apply border-b border-line px-3 py-2 align-top;
+    font-variant-numeric: tabular-nums;
+  }
+  .tbl tr:last-child td {
+    @apply border-b-0;
+  }
+  .mono {
+    @apply font-mono text-xs;
+  }
+  .skeleton {
+    @apply animate-pulse rounded bg-raised;
+  }
+}
+
+.recharts-cartesian-grid line {
+  stroke: var(--grid);
+}
+.recharts-cartesian-axis-tick-value {
+  fill: var(--muted);
+  font-size: 11px;
+}
+.recharts-cartesian-axis-line {
+  stroke: var(--axis);
+}
+
+/* Printing an incident report (Print / PDF): light colors, no app chrome. */
+@media print {
+  :root, [data-theme='dark'] {
+    --page: #ffffff; --surface: #ffffff; --raised: #f4f5f7; --line: rgba(0, 0, 0, 0.15);
+    --ink: #111111; --muted: #555555; --accent: #2370cd;
+    color-scheme: light;
+  }
+  html, body { background: #ffffff !important; }
+  .no-print { display: none !important; }
+  html, body, #root { height: auto; }
+  main { overflow: visible !important; padding: 0 !important; }
+  .report-print { border: none; padding: 0; }
+  .report-section { break-inside: avoid; }
+}

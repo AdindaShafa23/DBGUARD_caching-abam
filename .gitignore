@@ -1,0 +1,11 @@
+.env
+*.env.local
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+node_modules/
+frontend/dist/
+testing/reports/*.json
+!testing/reports/.gitkeep
+.DS_Store
