@@ -23,19 +23,6 @@ database eksperimen yang terisolasi, DBGuard bisa:
 
 ---
 
-## Daftar isi
-
-1. [Cara cepat: jalankan dengan Docker (direkomendasikan)](#1-cara-cepat-jalankan-dengan-docker-direkomendasikan)
-2. [Cek bahwa semuanya sudah jalan](#2-cek-bahwa-semuanya-sudah-jalan)
-3. [Tutorial pemakaian: dari normal → degradasi → deteksi → optimasi](#3-tutorial-pemakaian)
-4. [Perintah sehari-hari (stop, start, reset, log)](#4-perintah-sehari-hari)
-5. [Konfigurasi `.env`](#5-konfigurasi-env)
-6. [Troubleshooting](#6-troubleshooting)
-7. [Menjalankan tanpa Docker (manual)](#7-menjalankan-tanpa-docker-manual)
-8. [Menjalankan automated test](#8-menjalankan-automated-test)
-9. [Struktur project, hasil terukur & dokumentasi lain](#9-struktur-project-hasil-terukur--dokumentasi-lain)
-
----
 
 ## 1. Cara cepat: jalankan dengan Docker (direkomendasikan)
 
