@@ -2,7 +2,7 @@
 
 **PostgreSQL Performance Degradation Simulation, Monitoring & Automated Intervention Platform**
 
-DBGuard mereproduksi kasus nyata di sistem informasi akademik: saat periode FRS, jumlah user
+DBGuard merupakan sistem informasi akademik: saat periode FRS, jumlah user
 bersamaan melonjak sementara query sinkronisasi data warehouse yang berat ikut berjalan. Akibatnya
 response time naik dan database akhirnya tidak bisa melayani request dengan normal. Di sebuah
 database eksperimen yang terisolasi, DBGuard bisa:
@@ -18,9 +18,6 @@ database eksperimen yang terisolasi, DBGuard bisa:
 * **menganalisis** execution plan (EXPLAIN / EXPLAIN ANALYZE) beserta rekomendasi;
 * **mengoptimasi dan membuktikannya**: eksperimen index before/after yang terukur, plus uji k6
   baseline/load/spike yang tersimpan untuk dibandingkan.
-
-> ⚠️ Untuk keperluan edukasi. Hanya arahkan ke database eksperimen yang terisolasi, **jangan
-> pernah ke database production**.
 
 ![Overview](docs/screenshots/dashboard.png)
 
@@ -63,7 +60,6 @@ macOS Apple Silicon (M1/M2/M3) didukung; image otomatis dibuild untuk ARM.
 **Langkah 1: ambil source code**
 
 ```bash
-git clone <url-repo-kamu> dbguard      # atau ekstrak dbguard.zip
 cd dbguard
 ```
 
@@ -76,17 +72,6 @@ cp .env.example .env
 # Windows PowerShell
 Copy-Item .env.example .env
 ```
-
-Buka `.env` lalu **ganti tiga password** ini (bebas, asal huruf/angka tanpa spasi atau `@ : / #`):
-
-```env
-POSTGRES_PASSWORD=change_me_db_password        # password database
-EXPORTER_DB_PASSWORD=change_me_exporter_password
-GRAFANA_ADMIN_PASSWORD=change_me_grafana_password
-```
-
-Variabel lain sudah punya default yang langsung jalan. File `.env` sudah masuk `.gitignore`,
-jadi tidak akan ikut ter-commit.
 
 **Langkah 3: build dan jalankan semua service**
 
@@ -140,7 +125,7 @@ Checklist 2 menit:
 
 | # | Cek | Hasil yang diharapkan |
 |---|---|---|
-| 1 | `curl http://localhost:8000/api/health` (atau buka di browser) | `"status": "ok"`, `"database": {"up": true, ...}`, `"prometheus": {"reachable": true}` |
+| 1 | `curl http://localhost:8000/api/health` | `"status": "ok"`, `"database": {"up": true, ...}`, `"prometheus": {"reachable": true}` |
 | 2 | Buka http://localhost:8080 | Halaman **Overview**; di header ada titik hijau **`dbguard_lab connected`** |
 | 3 | Kartu status di Overview | **HEALTHY** dengan 8 KPI terisi (setelah ±10 detik; TPS dan Avg Query Duration butuh 2 sampel) |
 | 4 | Menu **Alerts & Incidents** → kartu *Monitoring agent* | Health **HEALTHY · running**, *Last execution* terus bertambah |
@@ -190,7 +175,7 @@ throughput, error per jenis) tersimpan di **Simulation history**.
 Batas keamanan: jumlah user, durasi dan koneksi punya batas maksimum (bisa diubah di Settings).
 Skenario C tidak akan pernah mengambil slot koneksi terakhir, jadi monitoring tetap bisa jalan.
 
-### Langkah C: amati degradasinya (Overview, Live Monitoring, Grafana)
+### Langkah C: degradasinya (Overview, Live Monitoring, Grafana)
 
 * **Overview**: status berubah ke **WARNING/CRITICAL** beserta alasannya (misalnya
   "Connection utilization 85%", "12 session(s) waiting on locks", "3 new deadlock(s)").
@@ -248,7 +233,7 @@ dan menulis laporan rangkuman:
 
 Buka menu **Incident Reports** untuk melihatnya. Isi laporan:
 
-| Bagian | Isi (dihitung dari data yang tercatat) |
+| Bagian | Isi |
 |---|---|
 | Ringkasan | Jumlah incident per severity (critical/warning/info), puncak utilisasi koneksi, jumlah slow query, status database, durasi, deadlock, query terlama |
 | Periode | Waktu mulai dan berakhirnya degradasi |
@@ -263,10 +248,6 @@ Buka menu **Incident Reports** untuk melihatnya. Isi laporan:
 Tombol yang tersedia: **Markdown** (unduh `.md`), **Print / PDF** (layout cetak terang, tanpa
 sidebar), dan **E-mail** (kirim ulang). Kamu juga bisa membuat laporan untuk periode tertentu
 lewat **Generate on request** (misalnya 30 menit terakhir).
-
-Teks laporan berbahasa Indonesia, dan waktunya memakai zona `REPORT_TIMEZONE` (default
-`Asia/Jakarta`). Tidak ada angka yang dikarang: kalau suatu bukti tidak tercatat, bagian itu
-tidak diisi.
 
 ### Langkah E: cari penyebabnya (Query Analyzer)
 
@@ -306,7 +287,6 @@ peningkatannya kecil karena filternya kurang selektif. Angka tidak pernah dibuat
 5. Centang 2–6 test di **Test history** untuk membandingkan, misalnya baseline vs spike before
    index vs spike after index.
 
-Alternatif sekali jalan (langkah E–G otomatis, hasilnya disimpan ke `testing/reports/`):
 
 ```bash
 docker compose exec backend python /app/scripts/run_experiment.py --api http://localhost:8000
@@ -322,15 +302,15 @@ tanpa restart. Password tidak pernah ditampilkan di sini.
 
 ---
 
-## 4. Perintah sehari-hari
+## 4. PerintaH
 
 ```bash
 docker compose ps                          # status semua service
-docker compose logs -f backend             # log API (JSON terstruktur)
+docker compose logs -f backend             # log API 
 docker compose logs -f monitoring_agent    # log agent
-docker compose stop                        # hentikan sementara (data aman)
+docker compose stop                        # hentikan sementara 
 docker compose start                       # nyalakan lagi
-docker compose down                        # hapus container, DATA TETAP AMAN (volume disimpan)
+docker compose down                        # hapus container, DATA TETAP AMAN 
 docker compose up -d                       # nyalakan lagi setelah down
 docker compose up --build -d               # rebuild setelah mengubah source code
 
@@ -409,112 +389,8 @@ Setelah mengubah `.env`, jalankan `docker compose up -d` (container yang terdamp
 
 ---
 
-## 7. Menjalankan tanpa Docker (manual)
 
-Pakai cara ini kalau tidak bisa memakai Docker. Butuh 4 terminal.
-
-### 7.1 Install
-
-| Software | Versi | Wajib? |
-|---|---|---|
-| PostgreSQL + contrib (`pg_stat_statements`) | 16 (14+ seharusnya bisa) | ✅ |
-| Python | 3.12 (minimal 3.10; image Docker memakai 3.12) | ✅ |
-| Node.js | 20 atau 22 | ✅ |
-| k6 | 0.54+ (https://grafana.com/docs/k6/latest/set-up/install-k6/) | untuk Performance Testing |
-| Prometheus 2.53 + postgres_exporter 0.15 | – | opsional (fitur lain tetap jalan tanpa ini) |
-| Grafana 11 | – | opsional |
-
-### 7.2 Siapkan PostgreSQL
-
-1. Edit `postgresql.conf`. Lokasinya bisa dicek dengan `psql -U postgres -c "SHOW config_file;"`.
-   Tambahkan atau ubah:
-
-   ```conf
-   shared_preload_libraries = 'pg_stat_statements'
-   pg_stat_statements.track = top        # JANGAN 'all': membuat postgres_exporter error 500
-   track_io_timing = on
-   max_connections = 100
-   ```
-
-2. **Restart** PostgreSQL (Windows: Services → postgresql-x64-16 → Restart; Linux:
-   `sudo systemctl restart postgresql`; macOS Homebrew: `brew services restart postgresql@16`).
-3. Buat role, database dan extension sebagai superuser:
-
-   ```bash
-   psql -U postgres -c "CREATE ROLE dbguard LOGIN PASSWORD 'dbguard_dev_pw';"
-   psql -U postgres -c "GRANT pg_monitor, pg_signal_backend TO dbguard;"
-   psql -U postgres -c "CREATE DATABASE dbguard_lab OWNER dbguard;"
-   psql -U postgres -d dbguard_lab -c "CREATE EXTENSION IF NOT EXISTS pg_stat_statements;"
-   # hanya kalau memakai postgres_exporter:
-   psql -U postgres -d dbguard_lab -c "CREATE ROLE dbguard_exporter LOGIN PASSWORD 'exporter_dev_pw'; GRANT pg_monitor TO dbguard_exporter;"
-   ```
-
-### 7.3 Terminal 1: backend API
-
-```bash
-cd backend
-python -m venv .venv
-# macOS/Linux:            source .venv/bin/activate
-# Windows PowerShell:     .venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-```
-
-Buat file `backend/.env`:
-
-```env
-DATABASE_URL=postgresql+psycopg://dbguard:dbguard_dev_pw@localhost:5432/dbguard_lab
-PROMETHEUS_URL=http://localhost:9090
-K6_TARGET_URL=http://localhost:8000
-CORS_ORIGINS=http://localhost:5173
-# opsional (lihat tabel §5): SMTP_HOST=..., ALERT_EMAIL=...
-```
-
-Lalu jalankan migrasi, seed data, dan API:
-
-```bash
-alembic upgrade head
-python -m app.database.seed --scale medium
-uvicorn app.main:app --port 8000 --workers 1
-```
-
-`--workers 1` wajib, karena state simulasi dan k6 disimpan di memori proses API.
-
-### 7.4 Terminal 2: monitoring agent
-
-```bash
-cd backend
-source .venv/bin/activate          # Windows: .venv\Scripts\Activate.ps1
-python -m app.agent.runner
-```
-
-### 7.5 Terminal 3: frontend
-
-```bash
-cd frontend
-npm ci
-npm run dev
-```
-
-Buka **http://localhost:5173**. Vite otomatis meneruskan `/api` ke `localhost:8000`.
-
-### 7.6 Terminal 4 (opsional): postgres_exporter + Prometheus
-
-```bash
-# macOS/Linux
-export DATA_SOURCE_NAME="postgresql://dbguard_exporter:exporter_dev_pw@localhost:5432/dbguard_lab?sslmode=disable"
-postgres_exporter --collector.stat_statements --collector.long_running_transactions &
-cd monitoring/prometheus && prometheus --config.file=prometheus.local.yml
-```
-
-Untuk Grafana manual: tambahkan datasource Prometheus `http://localhost:9090` dengan UID
-`dbguard-prometheus`, lalu import `monitoring/grafana/dashboards/dbguard-overview.json`.
-
-Pastikan `k6` ada di PATH (`k6 version`). Kalau tidak, Performance Testing menampilkan pesan
-bahwa k6 belum terinstall, sementara fitur lain tetap berjalan.
-
----
-
-## 8. Menjalankan automated test
+## 7. Menjalankan automated test
 
 ```bash
 # Backend: 29 test (unit + integrasi ke PostgreSQL asli; butuh database yang sudah dimigrasi & di-seed)
@@ -530,7 +406,7 @@ Detail cakupan test dan hasil pengukuran ada di [docs/testing.md](docs/testing.m
 
 ---
 
-## 9. Struktur project, hasil terukur & dokumentasi lain
+## 8. Struktur project, hasil terukur & dokumentasi lain
 
 ```
 backend/      FastAPI (api, core, database, models, schemas, services, simulation,
@@ -560,7 +436,6 @@ angkamu sendiri.
 * [docs/api.md](docs/api.md): semua endpoint REST (juga di http://localhost:8000/docs)
 * [docs/testing.md](docs/testing.md): hasil test dan eksperimen
 
-**Keterbatasan yang diketahui:** belum ada autentikasi (khusus lab lokal); API harus 1 worker;
+**Keterbatasan yang diketahui:** belum ada autentikasi ; API harus 1 worker;
 cache hit ratio di KPI bersifat kumulatif sejak stats reset; ketersediaan `pg_stat_statements`
-dan akses exporter berbeda-beda di managed PostgreSQL (metrik yang tidak tersedia ditandai,
-tidak dikarang).
+dan akses exporter berbeda-beda di managed PostgreSQL (metrik yang tidak tersedia ditandai).
