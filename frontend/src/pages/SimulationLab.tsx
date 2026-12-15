@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Database, Play, Square, Users, Zap } from 'lucide-react';
 import { TimeSeriesChart } from '../charts/charts';
+import { ScenarioShortcuts, type ShortcutPreset } from '../components/ScenarioShortcuts';
 import { Card, Empty, ErrorBanner, Field, Notice, PageHeader, RunStatus, Stat, Toast, fmt } from '../components/ui';
 import { usePoll } from '../hooks/usePoll';
 import { api } from '../services/api';
@@ -22,9 +23,16 @@ const SCENARIO_LABEL: Record<Scenario, string> = { concurrent_spike: 'Concurrent
 
 function num(v: string) { return v === '' ? 0 : Number(v); }
 
-function SpikeForm({ onStart, busy }: { onStart: (cfg: object, label: string) => void; busy: boolean }) {
-  const [c, setC] = useState({ virtual_users: 25, ramp_up_s: 10, duration_s: 60, requests_per_user: 0, workload_type: 'mixed', think_time_ms: 50, background_sync: false });
-  const [label, setLabel] = useState('');
+interface FormProps {
+  onStart: (cfg: object, label: string) => void;
+  busy: boolean;
+  initial?: object;
+  initialLabel?: string;
+}
+
+function SpikeForm({ onStart, busy, initial, initialLabel = '' }: FormProps) {
+  const [c, setC] = useState({ virtual_users: 25, ramp_up_s: 10, duration_s: 60, requests_per_user: 0, workload_type: 'mixed', think_time_ms: 50, background_sync: false, ...initial });
+  const [label, setLabel] = useState(initialLabel);
   return (
     <form onSubmit={(e) => { e.preventDefault(); onStart(c, label); }} className="space-y-3">
       <div>
@@ -59,11 +67,14 @@ function SpikeForm({ onStart, busy }: { onStart: (cfg: object, label: string) =>
   );
 }
 
-function HeavyForm({ onStart, busy }: { onStart: (cfg: object, label: string) => void; busy: boolean }) {
+function HeavyForm({ onStart, busy, initial, initialLabel = '' }: FormProps) {
   const cat = usePoll<{ templates: QueryTemplate[] }>('/api/simulations/catalog', 0);
-  const [ids, setIds] = useState<string[]>(['revenue_by_category_month']);
-  const [c, setC] = useState({ concurrency: 2, duration_s: 60, iterations: 0, capture_plans: true });
-  const [label, setLabel] = useState('');
+  const [ids, setIds] = useState<string[]>((initial as { template_ids?: string[] } | undefined)?.template_ids ?? ['revenue_by_category_month']);
+  const [c, setC] = useState({ concurrency: 2, duration_s: 60, iterations: 0, capture_plans: true, ...initial });
+  const [label, setLabel] = useState(initialLabel);
+  const listed = cat.data?.templates ?? [];
+  // The catalog only lists heavy templates; keep any other preselected one visible.
+  const templates = [...listed, ...ids.filter((id) => !listed.some((t) => t.id === id)).map((id) => ({ id, name: id, pattern: 'Selected by scenario shortcut' }))];
   const toggle = (id: string) => setIds((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   return (
     <form onSubmit={(e) => { e.preventDefault(); onStart({ ...c, template_ids: ids }, label); }} className="space-y-3">
@@ -71,7 +82,7 @@ function HeavyForm({ onStart, busy }: { onStart: (cfg: object, label: string) =>
       <div>
         <span className="label">Query templates (predefined; arbitrary SQL is not accepted)</span>
         <div className="grid gap-2 md:grid-cols-2">
-          {(cat.data?.templates ?? []).map((t) => (
+          {templates.map((t) => (
             <label key={t.id} className={`flex cursor-pointer gap-2 rounded-md border p-2.5 text-sm ${ids.includes(t.id) ? 'border-accent bg-raised' : 'border-line'}`}>
               <input type="checkbox" checked={ids.includes(t.id)} onChange={() => toggle(t.id)} className="mt-0.5" />
               <span><span className="font-medium">{t.name}</span><span className="block text-xs text-muted">{t.pattern}</span></span>
@@ -94,9 +105,9 @@ function HeavyForm({ onStart, busy }: { onStart: (cfg: object, label: string) =>
   );
 }
 
-function PressureForm({ onStart, busy }: { onStart: (cfg: object, label: string) => void; busy: boolean }) {
-  const [c, setC] = useState({ connections: 30, mode: 'active', ramp_up_s: 5, duration_s: 60, sleep_s: 3, hold_s: 3 });
-  const [label, setLabel] = useState('');
+function PressureForm({ onStart, busy, initial, initialLabel = '' }: FormProps) {
+  const [c, setC] = useState({ connections: 30, mode: 'active', ramp_up_s: 5, duration_s: 60, sleep_s: 3, hold_s: 3, ...initial });
+  const [label, setLabel] = useState(initialLabel);
   return (
     <form onSubmit={(e) => { e.preventDefault(); onStart(c, label); }} className="space-y-3">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
@@ -213,10 +224,19 @@ export default function SimulationLab() {
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<{ m: string; t: 'good' | 'crit' } | null>(null);
 
-  const start = async (config: object, label: string) => {
+  const [preset, setPreset] = useState<(ShortcutPreset & { nonce: number }) | null>(null);
+  const configRef = useRef<HTMLDivElement>(null);
+
+  const applyPreset = (p: ShortcutPreset) => {
+    setScenario(p.scenario);
+    setPreset((prev) => ({ ...p, nonce: (prev?.nonce ?? 0) + 1 }));
+  };
+
+  const start = async (config: object, label: string, target: Scenario = scenario, resetCase?: string) => {
     setBusy(true);
     try {
-      const r = await api.post<SimulationRun>('/api/simulations/start', { scenario, label, config });
+      if (resetCase) await api.post(`/api/queries/optimizations/${resetCase}/reset`);
+      const r = await api.post<SimulationRun>('/api/simulations/start', { scenario: target, label, config });
       setSelected(r.id);
       setToast({ m: `Simulation #${r.id} started`, t: 'good' });
       runs.refresh();
@@ -233,12 +253,19 @@ export default function SimulationLab() {
   };
 
   const running = (runs.data ?? []).filter((r) => r.status === 'running');
+  const active = preset?.scenario === scenario ? preset : null;
+  const formProps = { onStart: start, busy, initial: active?.config, initialLabel: active?.label };
+  const formKey = `${scenario}-${active?.nonce ?? 0}`;
   const shown = selected ?? running[0]?.id ?? runs.data?.[0]?.id ?? null;
 
   return (
     <div>
       <PageHeader title="Simulation Lab" subtitle="Generate controlled, bounded workloads against the experimental database and watch them degrade performance. Every run is persisted with its measurements." />
-      <div className="mb-4 grid gap-3 md:grid-cols-3">
+      <ScenarioShortcuts running={running} busy={busy} onStop={stop}
+        onMessage={(m, t) => setToast({ m, t })}
+        onApply={(p) => { applyPreset(p); configRef.current?.scrollIntoView?.({ behavior: 'smooth' }); }}
+        onStart={(p) => { applyPreset(p); void start(p.config, p.label, p.scenario, p.resetCase); }} />
+      <div ref={configRef} className="mb-4 grid gap-3 md:grid-cols-3">
         {SCENARIOS.map(({ id, name, Icon, blurb }) => {
           const isRunning = running.some((r) => r.scenario === id);
           return (
@@ -252,9 +279,9 @@ export default function SimulationLab() {
         })}
       </div>
       <Card title={`Configure: ${SCENARIOS.find((s) => s.id === scenario)!.name}`} className="mb-4">
-        {scenario === 'concurrent_spike' && <SpikeForm onStart={start} busy={busy} />}
-        {scenario === 'heavy_query' && <HeavyForm onStart={start} busy={busy} />}
-        {scenario === 'connection_pressure' && <PressureForm onStart={start} busy={busy} />}
+        {scenario === 'concurrent_spike' && <SpikeForm key={formKey} {...formProps} />}
+        {scenario === 'heavy_query' && <HeavyForm key={formKey} {...formProps} />}
+        {scenario === 'connection_pressure' && <PressureForm key={formKey} {...formProps} />}
       </Card>
 
       {shown && <div className="mb-4"><RunDetail key={shown} runId={shown} onStop={stop} /></div>}
